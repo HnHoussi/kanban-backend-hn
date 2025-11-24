@@ -10,36 +10,44 @@ use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\TaskRepository;
+use App\State\TaskOwnerProcessor;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Entity(repositoryClass: TaskRepository::class)]
 #[ApiResource(
     operations: [
-        // Nested collection for a project
+        // Nested collection: list tasks for a project
         new GetCollection(
             uriTemplate: '/projects/{projectId}/tasks',
             uriVariables: [
                 'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project')
             ],
-            shortName: 'Project Tasks'
+            shortName: 'Project Tasks',
+            security: "is_granted('ROLE_USER') and projectId.owner === user"
         ),
-        // Create a Task for a specific project
+
+        // Create task for a specific project
         new Post(
             uriTemplate: '/projects/{projectId}/tasks',
             uriVariables: [
                 'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project')
             ],
-            shortName: 'Project Tasks'
+            shortName: 'Project Tasks',
+            security: "is_granted('ROLE_USER') and projectId.owner === user",
+            processor: TaskOwnerProcessor::class
         ),
-        // Single Task operations (nested through project)
+
+        // Single task operations (nested)
         new Get(
             uriTemplate: '/projects/{projectId}/tasks/{id}',
             uriVariables: [
                 'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project'),
                 'id' => 'id'
             ],
-            shortName: 'Project Tasks'
+            shortName: 'Project Tasks',
+            security: "is_granted('ROLE_USER') and object.getProject().getOwner() === user"
         ),
         new Patch(
             uriTemplate: '/projects/{projectId}/tasks/{id}',
@@ -47,7 +55,8 @@ use Doctrine\ORM\Mapping as ORM;
                 'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project'),
                 'id' => 'id'
             ],
-            shortName: 'Project Tasks'
+            shortName: 'Project Tasks',
+            security: "is_granted('ROLE_USER') and object.getProject().getOwner() === user"
         ),
         new Delete(
             uriTemplate: '/projects/{projectId}/tasks/{id}',
@@ -55,28 +64,37 @@ use Doctrine\ORM\Mapping as ORM;
                 'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project'),
                 'id' => 'id'
             ],
-            shortName: 'Project Tasks'
+            shortName: 'Project Tasks',
+            security: "is_granted('ROLE_USER') and object.getProject().getOwner() === user"
         ),
-    ]
+    ],
+    normalizationContext: ['groups' => ['task:read']],
+    denormalizationContext: ['groups' => ['task:write']], // all task routes require login
+    security: "is_granted('ROLE_USER')"
 )]
 class Task
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['task:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['task:read', 'task:write'])]
     private ?string $title = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Groups(['task:read', 'task:write'])]
     private ?string $description = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['task:read', 'task:write'])]
     private ?string $status = 'todo';
 
     #[ORM\ManyToOne(inversedBy: 'tasks')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['task:read'])]
     private ?Project $project = null;
 
     public function getId(): ?int
