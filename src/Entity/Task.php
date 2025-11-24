@@ -18,58 +18,77 @@ use Symfony\Component\Serializer\Annotation\Groups;
 #[ORM\Entity(repositoryClass: TaskRepository::class)]
 #[ApiResource(
     operations: [
-        // Nested collection: list tasks for a project
+        // List tasks of a project
         new GetCollection(
             uriTemplate: '/projects/{projectId}/tasks',
             uriVariables: [
-                'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project')
+                'projectId' => new Link(
+                    fromProperty: 'tasks',
+                    fromClass: Project::class
+                )
             ],
             shortName: 'Project Tasks',
-            security: "is_granted('ROLE_USER') and projectId.owner === user"
+            security: "is_granted('ROLE_USER') and projectId.getOwner() == user"
         ),
 
-        // Create task for a specific project
+        // Create a task for a project
         new Post(
             uriTemplate: '/projects/{projectId}/tasks',
             uriVariables: [
-                'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project')
+                'projectId' => new Link(
+                    fromProperty: 'tasks',
+                    fromClass: Project::class
+                )
             ],
             shortName: 'Project Tasks',
-            security: "is_granted('ROLE_USER') and projectId.owner === user",
+            security: "is_granted('ROLE_USER') and projectId.getOwner() == user",
             processor: TaskOwnerProcessor::class
         ),
 
-        // Single task operations (nested)
+        // Get a single task
         new Get(
             uriTemplate: '/projects/{projectId}/tasks/{id}',
             uriVariables: [
-                'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project'),
+                'projectId' => new Link(
+                    fromProperty: 'tasks',
+                    fromClass: Project::class
+                ),
                 'id' => 'id'
             ],
             shortName: 'Project Tasks',
-            security: "is_granted('ROLE_USER') and object.getProject().getOwner() === user"
+            security: "is_granted('ROLE_USER') and object.getProject().getOwner() == user"
         ),
+
+        // Update a task
         new Patch(
             uriTemplate: '/projects/{projectId}/tasks/{id}',
             uriVariables: [
-                'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project'),
+                'projectId' => new Link(
+                    fromProperty: 'tasks',
+                    fromClass: Project::class
+                ),
                 'id' => 'id'
             ],
             shortName: 'Project Tasks',
-            security: "is_granted('ROLE_USER') and object.getProject().getOwner() === user"
+            security: "is_granted('ROLE_USER') and object.getProject().getOwner() == user"
         ),
+
+        // Delete a task
         new Delete(
             uriTemplate: '/projects/{projectId}/tasks/{id}',
             uriVariables: [
-                'projectId' => new Link(fromProperty: 'tasks', fromClass: 'App\Entity\Project'),
+                'projectId' => new Link(
+                    fromProperty: 'tasks',
+                    fromClass: Project::class
+                ),
                 'id' => 'id'
             ],
             shortName: 'Project Tasks',
-            security: "is_granted('ROLE_USER') and object.getProject().getOwner() === user"
+            security: "is_granted('ROLE_USER') and object.getProject().getOwner() == user"
         ),
     ],
     normalizationContext: ['groups' => ['task:read']],
-    denormalizationContext: ['groups' => ['task:write']], // all task routes require login
+    denormalizationContext: ['groups' => ['task:write']],
     security: "is_granted('ROLE_USER')"
 )]
 class Task

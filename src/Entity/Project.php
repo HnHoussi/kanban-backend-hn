@@ -15,26 +15,26 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Annotation\MaxDepth;
 
 #[ORM\Entity(repositoryClass: ProjectRepository::class)]
 #[ApiResource(
     operations: [
         new GetCollection(
-            security: "is_granted('ROLE_USER')",
-            securityPostDenormalize: "object.getOwner() === user",
+            security: "is_granted('ROLE_USER')"
         ),
         new Post(
             security: "is_granted('ROLE_USER')",
             processor: ProjectOwnerProcessor::class,
         ),
         new Get(
-            security: "is_granted('ROLE_USER') and object.getOwner() === user"
+            security: "is_granted('ROLE_USER') and object.getOwner() == user"
         ),
         new Patch(
-            security: "is_granted('ROLE_USER') and object.getOwner() === user"
+            security: "is_granted('ROLE_USER') and object.getOwner() == user"
         ),
         new Delete(
-            security: "is_granted('ROLE_USER') and object.getOwner() === user"
+            security: "is_granted('ROLE_USER') and object.getOwner() ===user"
         ),
     ],
     normalizationContext: ['groups' => ['project:read']],
@@ -60,6 +60,7 @@ class Project
     #[ORM\ManyToOne(inversedBy: 'projects')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['project:read'])]
+    #[MaxDepth(1)]
     private ?User $owner = null;
 
     /**
@@ -67,6 +68,7 @@ class Project
      */
     #[ORM\OneToMany(targetEntity: Task::class, mappedBy: 'project', orphanRemoval: true)]
     #[Groups(['project:read'])]
+    #[MaxDepth(1)]
     private Collection $tasks;
 
     public function __construct()

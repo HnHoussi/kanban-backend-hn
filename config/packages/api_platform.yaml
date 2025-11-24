@@ -1,10 +1,15 @@
 api_platform:
-    title: Hello API Platform
-    version: 1.0.0
-    formats:
-        jsonld: [ 'application/ld+json' ]
-        json: [ 'application/json' ]
+    eager_loading:
+        max_joins: 30
     defaults:
-        stateless: true
-        cache_headers:
-            vary: ['Content-Type', 'Authorization', 'Origin']
+        normalization_context:
+            enable_max_depth: true
+    title: 'Kanban API'
+    version: '1.0.0'
+    enable_swagger_ui: true
+    enable_re_doc: true
+    swagger:
+        api_keys:
+            bearerAuth:
+                name: Authorization
+                type: header
